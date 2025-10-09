@@ -2,7 +2,6 @@ import asyncio
 import random
 import string
 from typing import Tuple
-from PySide6.QtCore import QCoreApplication
 
 from sdbus import (
     DbusInterfaceCommonAsync,
@@ -11,14 +10,15 @@ from sdbus import (
     dbus_signal_async,
 )
 
+from .appid import getAppId
 from .dbuspaths import (
     BUS_NAME,
+    HANDLE_TOKEN,
     OBJECT_PATH,
     REGISTRY_IFACE,
     REQUEST_IFACE,
-    SHORTCUT_IFACE,
-    HANDLE_TOKEN,
     SESSION_HANDLE_TOKEN,
+    SHORTCUT_IFACE,
 )
 
 # Can't use different loops for the successve calls.
@@ -145,7 +145,7 @@ async def bindHotkeysCoro(hotkeys: list[Tuple[str, dict[str, str]]]) -> None:
     if not appIdRegistered:
         # Make it have the correct name in the UI.
         registry = Registry.new_proxy(BUS_NAME, OBJECT_PATH)
-        await registry.Register(QCoreApplication.applicationName(), {})
+        await registry.Register(getAppId(), {})
         appIdRegistered = True
 
     # Interact with the global shortcuts configurator UI of the system.

@@ -1,5 +1,5 @@
 from PySide6 import QtCore
-from PySide6.QtCore import QObject, Slot, QCoreApplication
+from PySide6.QtCore import QObject, Slot
 from PySide6.QtDBus import (
     QDBusConnection,
     QDBusInterface,
@@ -7,13 +7,14 @@ from PySide6.QtDBus import (
     QDBusObjectPath,
 )
 
+from .appid import getAppId
 from .dbuspaths import (
     BUS_NAME,
+    HANDLE_TOKEN,
     OBJECT_PATH,
     REGISTRY_IFACE,
-    SHORTCUT_IFACE,
-    HANDLE_TOKEN,
     SESSION_HANDLE_TOKEN,
+    SHORTCUT_IFACE,
 )
 
 
@@ -21,7 +22,7 @@ class Listener(QObject):
     hotkeyPressed = QtCore.Signal(str)
     hotkeyReleased = QtCore.Signal(str)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject = None):
         super().__init__(parent)
 
         self.session: QDBusObjectPath | None = None
@@ -30,7 +31,7 @@ class Listener(QObject):
 
         # Make it have the correct name in the UI.
         self.registry = QDBusInterface(BUS_NAME, OBJECT_PATH, REGISTRY_IFACE, self.bus)
-        msg = self.registry.call("Register", QCoreApplication.applicationName(), {})
+        msg = self.registry.call("Register", getAppId(), {})
         if msg.type() == QDBusMessage.ErrorMessage:
             raise RuntimeError(msg.errorMessage())
 
