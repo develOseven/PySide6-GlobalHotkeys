@@ -1,5 +1,5 @@
 from PySide6 import QtCore
-from PySide6.QtCore import QObject, Slot
+from PySide6.QtCore import QObject, Slot, qWarning
 from PySide6.QtDBus import (
     QDBusConnection,
     QDBusInterface,
@@ -22,7 +22,7 @@ class Listener(QObject):
     hotkeyPressed = QtCore.Signal(str)
     hotkeyReleased = QtCore.Signal(str)
 
-    def __init__(self, parent: QObject = None):
+    def __init__(self, parent: QObject = None, allowFallback=True):
         super().__init__(parent)
 
         self.session: QDBusObjectPath | None = None
@@ -43,7 +43,16 @@ class Listener(QObject):
         }
         msg = self.portal.call("CreateSession", options)
         if msg.type() == QDBusMessage.ErrorMessage:
-            raise RuntimeError(msg.errorMessage())
+            if (
+                msg.errorName() != "org.freedesktop.DBus.Error.UnknownMethod"
+                or not allowFallback
+            ):
+                raise RuntimeError(msg.errorMessage())
+            qWarning(
+                msg.errorMessage()
+                + f" and no fallback implemented in {__name__}, hotkeys will not work"
+            )
+            return  # TODO: implement user interfaces for systems that don't support it
 
         self.portal.connect(
             QtCore.SIGNAL("Activated(QDBusObjectPath,QString,qulonglong,QVariantMap)"),
